@@ -338,6 +338,7 @@ function labAbrirModal(id) {
             '<div class="lab-qr-acc">' +
               '<button type="button" class="lab-btn-add" id="labQrPng" onclick="labQrDescargar(\'png\')"><i class="fa-solid fa-download"></i> PNG (pantalla / impresión)</button>' +
               '<button type="button" class="lab-btn-add" id="labQrSvg" onclick="labQrDescargar(\'svg\')"><i class="fa-solid fa-download"></i> SVG (vectorial)</button>' +
+              '<button type="button" class="lab-btn-add" id="labQrPdf" onclick="labQrDescargarEtiquetas()"><i class="fa-solid fa-file-pdf"></i> DESCARGAR ETIQUETAS PDF</button>' +
             '</div>' +
           '</div>' +
         '</div></div>' +
@@ -1008,6 +1009,7 @@ function labQrActualizar() {
   canvas.style.display = qr ? '' : 'none'
   if (qr) labQrDibujar(canvas, qr, Math.max(2, Math.floor(240 / (qr.getModuleCount() + LAB_QR_MARGEN * 2))))
   bPng.disabled = bSvg.disabled = !(qr && definitivo)
+  var bPdf = document.getElementById('labQrPdf'); if (bPdf) bPdf.disabled = !(qr && definitivo)
 
   if (!url) nota.textContent = 'Completá el nombre de la ficha para generar el QR.'
   else if (typeof qrcode !== 'function') nota.textContent = 'No se pudo cargar el generador de QR. Recargá la página.'
@@ -1037,6 +1039,235 @@ function labQrDescargar(formato) {
     labQrDibujar(c, qr, Math.max(8, Math.floor(1400 / total)))   // ≈ 1400 px: nítido para imprimir
     c.toBlob(function (b) { labDescargarBlob(b, base + '.png') }, 'image/png')
   }
+}
+
+// ============================================================
+//  ETIQUETAS PDF — A4, 10 etiquetas iguales (2 columnas × 5 filas)
+//  Plantilla única para todos los productos: solo cambian el nombre y el QR.
+//  · Textos: se dibujan a 600 dpi en una capa transparente (Plus Jakarta Sans)
+//  · QR: vectorial, con el mismo generador y la misma URL que los PNG/SVG
+//  · Logo: imagenes/logo.png original, sin redibujar
+//  Usa jsPDF, que ya está cargado en admin/index.html.
+// ============================================================
+
+var LAB_ETQ = {
+  pagW: 210, pagH: 297,            // A4 (mm)
+  w: 85, h: 54,                    // tamaño de cada etiqueta (mm)
+  cols: 2, filas: 5,
+  sepX: 4, sepY: 3,                // separación entre etiquetas (mm)
+  dpi: 600,                        // resolución de la capa de texto
+  fuente: '"Plus Jakarta Sans", "Segoe UI", Arial, sans-serif',
+  crema: '#FDF4E6', dorado: '#C48A3A', marron: '#5E3510', marronSuave: '#7A5A38',
+  logoUrl: '../imagenes/logo.png',
+  instagram: '@ycaceramica', web: 'ycaceramica.com.ar',
+  titulo: '¿Querés saber más?',
+  texto: 'Escaneá para conocer las características y el modo de uso.',
+  boton: 'ESCANEAME', lema: 'Insumos para crear'
+}
+
+var _labEtqLogoCache = null
+
+function labEtqLogo() {
+  if (_labEtqLogoCache) return Promise.resolve(_labEtqLogoCache)
+  return fetch(LAB_ETQ.logoUrl).then(function (r) {
+    if (!r.ok) throw new Error('No se pudo cargar el logo (' + r.status + ')')
+    return r.blob()
+  }).then(function (b) { return b.arrayBuffer() }).then(function (buf) {
+    var u8 = new Uint8Array(buf), s = ''
+    for (var i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000))
+    _labEtqLogoCache = 'data:image/png;base64,' + btoa(s)
+    return _labEtqLogoCache
+  })
+}
+
+// Espera a que el navegador tenga cargada la fuente antes de dibujar en el canvas
+function labEtqFuentes() {
+  if (!document.fonts || !document.fonts.load) return Promise.resolve()
+  var muestra = 'Querés ¿?ÁÉÍÓÚÑáéíóúñ@ABCabc012'
+  return Promise.all(['400', '600', '700'].map(function (p) {
+    return document.fonts.load(p + ' 40px "Plus Jakarta Sans"', muestra).catch(function () {})
+  }))
+}
+
+// Divide un texto en líneas que entren en maxW (mm). Devuelve null si alguna palabra no entra.
+function labEtqLineas(ctx, K, palabras, maxW) {
+  var lineas = [], act = ''
+  for (var i = 0; i < palabras.length; i++) {
+    var prueba = act ? act + ' ' + palabras[i] : palabras[i]
+    if (ctx.measureText(prueba).width / K <= maxW) act = prueba
+    else {
+      if (!act) return null
+      lineas.push(act); act = palabras[i]
+      if (ctx.measureText(act).width / K > maxW) return null
+    }
+  }
+  if (act) lineas.push(act)
+  return lineas
+}
+
+// Capa transparente con TODOS los textos de la etiqueta (600 dpi).
+// Devuelve { url, pos } — pos tiene las posiciones (mm) que usan los elementos vectoriales.
+function labEtqCapaTexto(nombre) {
+  var E = LAB_ETQ, K = E.dpi / 25.4
+  var cv = document.createElement('canvas')
+  cv.width = Math.round(E.w * K); cv.height = Math.round(E.h * K)
+  var ctx = cv.getContext('2d')
+  ctx.clearRect(0, 0, cv.width, cv.height)
+  ctx.textBaseline = 'alphabetic'
+  var pos = {}
+
+  function fuente(peso, em) { return peso + ' ' + (em * K) + 'px ' + E.fuente }
+  function medir(t, em, peso) { ctx.font = fuente(peso, em); return ctx.measureText(t).width / K }
+  function texto(t, x, y, em, peso, color, align) {
+    ctx.font = fuente(peso, em); ctx.fillStyle = color; ctx.textAlign = align || 'left'
+    ctx.fillText(t, x * K, y * K)
+  }
+
+  // ── Nombre del producto (derecha del logo): se achica solo si es largo ──
+  var cx = 58, cajaW = 44.5, cajaY = 4.4, cajaH = 14.6
+  var palabras = String(nombre || '').toUpperCase().replace(/\s+/g, ' ').trim().split(' ')
+  var em = 7.4, lineas = null
+  for (; em >= 2.4; em = Math.round((em - 0.1) * 10) / 10) {
+    ctx.font = fuente(700, em)
+    lineas = labEtqLineas(ctx, K, palabras, cajaW)
+    if (lineas && lineas.length <= 3 && lineas.length * em * 1.08 <= cajaH) break
+    lineas = null
+  }
+  if (!lineas) { em = 2.4; ctx.font = fuente(700, em); lineas = palabras }   // último recurso (nombres extremos)
+  var lh = em * 1.08, top = cajaY + (cajaH - lineas.length * lh) / 2
+  lineas.forEach(function (l, i) { texto(l, cx, top + lh * (i + 0.5) + em * 0.35, em, 700, E.marron, 'center') })
+  pos.nombreEm = em; pos.nombreLineas = lineas.length
+
+  // ── Lema «Insumos para crear» con letras espaciadas y filetes a los lados ──
+  var emL = 2.7, esp = 0.35, ancL = 0
+  for (var i = 0; i < E.lema.length; i++) ancL += medir(E.lema[i], emL, 400) + esp
+  ancL -= esp
+  var xL = cx - ancL / 2, baseL = 22.8, xc = xL
+  for (i = 0; i < E.lema.length; i++) { texto(E.lema[i], xc, baseL, emL, 400, E.marron, 'left'); xc += medir(E.lema[i], emL, 400) + esp }
+  pos.lemaX0 = xL; pos.lemaX1 = xL + ancL; pos.lemaY = baseL - emL * 0.3
+
+  // ── Sector inferior: título, texto del QR y botón ──
+  var emT = 4.1
+  while (emT > 2.5 && medir(E.titulo, emT, 700) > 49) emT -= 0.1
+  texto(E.titulo, 7.2, 30.4, emT, 700, E.marron)
+  var emP = 2.7
+  ctx.font = fuente(400, emP)
+  var lp = labEtqLineas(ctx, K, E.texto.split(' '), 49) || [E.texto]
+  lp.forEach(function (l, i) { texto(l, 7.2, 34.6 + i * 3.4, emP, 400, E.marron) })
+  texto(E.boton, 30.5, 43.2 + 3.0 * 0.35, 3.0, 700, '#FFFFFF', 'center')
+
+  // ── Pie: Instagram y web (grupo centrado) ──
+  var emF = 3.0, iconW = 3.9, g1 = 1.6, g2 = 3.2
+  var wIg = medir(E.instagram, emF, 600), wWeb = medir(E.web, emF, 600)
+  var total = iconW + g1 + wIg + g2 * 2 + wWeb
+  var x = (E.w - total) / 2, baseF = 50.5 + emF * 0.35
+  pos.iconoX = x
+  x += iconW + g1;  texto(E.instagram, x, baseF, emF, 600, E.marron)
+  x += wIg + g2;    pos.sepX = x
+  x += g2;          texto(E.web, x, baseF, emF, 600, E.marron)
+
+  return { url: cv.toDataURL('image/png'), pos: pos }
+}
+
+// Dibuja UNA etiqueta con su esquina superior izquierda en (x, y) mm.
+function labEtqDibujar(doc, qr, logo, capa, x, y) {
+  var E = LAB_ETQ, p = capa.pos
+  function rgb(hex) { return [parseInt(hex.substr(1, 2), 16), parseInt(hex.substr(3, 2), 16), parseInt(hex.substr(5, 2), 16)] }
+  var cre = rgb(E.crema), dor = rgb(E.dorado), mar = rgb(E.marron)
+
+  // fondo
+  doc.setFillColor(cre[0], cre[1], cre[2])
+  doc.roundedRect(x, y, E.w, E.h, 3.2, 3.2, 'F')
+
+  // filetes internos
+  doc.setDrawColor(dor[0], dor[1], dor[2]); doc.setLineCap('butt')
+  doc.setLineWidth(0.4); doc.line(x, y + 25, x + E.w, y + 25); doc.line(x, y + 47, x + E.w, y + 47)
+  doc.setLineWidth(0.3)
+  doc.line(x + 34.7, y + p.lemaY, x + p.lemaX0 - 1.8, y + p.lemaY)
+  doc.line(x + p.lemaX1 + 1.8, y + p.lemaY, x + 81.3, y + p.lemaY)
+  doc.setDrawColor(mar[0], mar[1], mar[2]); doc.setLineWidth(0.35)
+  doc.line(x + 31.4, y + 4, x + 31.4, y + 21.8)
+
+  // logo original + aro dorado
+  var d = 21.4, lcx = 17, lcy = 12.8
+  doc.addImage(logo, 'PNG', x + lcx - d / 2, y + lcy - d / 2, d, d, 'etq-logo')
+  doc.setDrawColor(dor[0], dor[1], dor[2]); doc.setLineWidth(0.5)
+  doc.circle(x + lcx, y + lcy, d / 2 + 0.2, 'S')
+
+  // botón «ESCANEAME» (el texto va en la capa de 600 dpi)
+  doc.setFillColor(dor[0], dor[1], dor[2])
+  doc.roundedRect(x + 7.2, y + 40.4, 37.6, 5.6, 2.8, 2.8, 'F')
+  doc.setDrawColor(255, 255, 255); doc.setLineWidth(0.45); doc.setLineCap('round'); doc.setLineJoin('round')
+  doc.line(x + 10.3, y + 43.2, x + 14.8, y + 43.2)
+  doc.line(x + 12.9, y + 41.5, x + 14.8, y + 43.2); doc.line(x + 14.8, y + 43.2, x + 12.9, y + 44.9)
+
+  // QR vectorial (cuadro blanco = zona de silencio de 4 módulos)
+  var qx = x + 62, qy = y + 27, qs = 19
+  doc.setFillColor(255, 255, 255); doc.setDrawColor(dor[0], dor[1], dor[2]); doc.setLineWidth(0.5)
+  doc.roundedRect(qx, qy, qs, qs, 2, 2, 'FD')
+  var n = qr.getModuleCount(), mod = qs / (n + LAB_QR_MARGEN * 2)
+  doc.setFillColor(0, 0, 0)
+  for (var r = 0; r < n; r++) {
+    var c = 0
+    while (c < n) {
+      if (qr.isDark(r, c)) {
+        var ini = c
+        while (c < n && qr.isDark(r, c)) c++
+        doc.rect(qx + (ini + LAB_QR_MARGEN) * mod, qy + (r + LAB_QR_MARGEN) * mod, (c - ini) * mod, mod + 0.02, 'F')
+      } else c++
+    }
+  }
+
+  // icono de Instagram vectorial
+  var ix = x + p.iconoX, iy = y + 50.5 - 1.95
+  doc.setDrawColor(mar[0], mar[1], mar[2]); doc.setLineWidth(0.38)
+  doc.roundedRect(ix + 0.19, iy + 0.19, 3.52, 3.52, 1, 1, 'S')
+  doc.circle(ix + 1.95, iy + 1.95, 0.85, 'S')
+  doc.setFillColor(mar[0], mar[1], mar[2]); doc.circle(ix + 2.95, iy + 0.95, 0.22, 'F')
+  doc.setLineWidth(0.3); doc.line(x + p.sepX, y + 48.8, x + p.sepX, y + 52.2)
+
+  // capa de texto (600 dpi)
+  doc.addImage(capa.url, 'PNG', x, y, E.w, E.h, 'etq-texto')
+
+  // borde de corte (se dibuja al final para tapar los extremos de los filetes)
+  doc.setDrawColor(dor[0], dor[1], dor[2]); doc.setLineWidth(0.5)
+  doc.roundedRect(x, y, E.w, E.h, 3.2, 3.2, 'S')
+}
+
+// Arma el PDF A4 con la grilla 2 × 5 (todas las etiquetas con exactamente la misma medida y separación).
+function labEtqArmarPDF(jsPDF, qr, logo, capa, titulo) {
+  var E = LAB_ETQ
+  var doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true })
+  doc.setProperties({ title: titulo, author: 'YCA (Yo Creo Arte)' })
+  var gridW = E.cols * E.w + (E.cols - 1) * E.sepX
+  var gridH = E.filas * E.h + (E.filas - 1) * E.sepY
+  var x0 = (E.pagW - gridW) / 2, y0 = (E.pagH - gridH) / 2
+  for (var f = 0; f < E.filas; f++) for (var c = 0; c < E.cols; c++) {
+    labEtqDibujar(doc, qr, logo, capa, x0 + c * (E.w + E.sepX), y0 + f * (E.h + E.sepY))
+  }
+  return doc
+}
+
+function labQrDescargarEtiquetas() {
+  if (!_labForm || !_labForm.item || !_labForm.item.publicadoEn) return Promise.resolve()
+  var url = labQrUrl(), qr = url ? labQrModelo(url) : null
+  var nombre = String(_labForm.item.nombre || '').trim()
+  if (!qr || !nombre) { toast('❌ No se pudo generar la etiqueta', 'err'); return Promise.resolve() }
+  if (!window.jspdf || !window.jspdf.jsPDF) { toast('❌ No se pudo cargar el generador de PDF. Recargá la página.', 'err'); return Promise.resolve() }
+  var btn = document.getElementById('labQrPdf'), htmlBtn = btn ? btn.innerHTML : ''
+  if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Generando…' }
+  var base = 'ETIQUETAS_' + (_labForm.item.codigo || 'LAB') + '_' + document.getElementById('labSlug').value
+  return Promise.all([labEtqFuentes(), labEtqLogo()]).then(function (r) {
+    var capa = labEtqCapaTexto(nombre)
+    var doc = labEtqArmarPDF(window.jspdf.jsPDF, qr, r[1], capa, 'Etiquetas YCA — ' + nombre)
+    labDescargarBlob(doc.output('blob'), base + '.pdf')
+    toast('✅ PDF de etiquetas generado', 'ok')
+  }).catch(function (e) {
+    console.error('Etiquetas PDF:', e)
+    toast('❌ No se pudo generar el PDF de etiquetas', 'err')
+  }).then(function () {
+    if (btn) { btn.innerHTML = htmlBtn; btn.disabled = !(_labForm && _labForm.item && _labForm.item.publicadoEn) }
+  })
 }
 
 function labAbrirQR(id) { labAbrirModal(id); labTab('publicacion') }
