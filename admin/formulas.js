@@ -2,14 +2,13 @@
 //  YCA Cerámica — Admin: Fórmulas
 //  Archivo independiente: no modifica script.js.
 //  Depende de: script.js (API, getSesion, toast, cargarSeccion)
+//  Cada fórmula = categoría + código automático + componentes (material y cantidad).
 //  Backend (Código.gs): getFormulasAdmin, guardarCategoriaFormula,
 //    eliminarCategoriaFormula, reordenarCategoriasFormulas,
 //    crearCategoriasInicialesFormulas, guardarFormula,
 //    eliminarFormula, reordenarFormulas
 //  Usa la misma sesión y el mismo token del panel: no hay login propio.
 // ============================================================
-
-var UNIDADES_FORMULAS = ['%', 'g', 'kg', 'ml', 'l', 'partes', 'unid.']
 
 var _fm = { cats: [], forms: [], catSel: null, busqueda: '', cargado: false }
 var _fmForm = null        // estado del modal de fórmula abierto
@@ -63,22 +62,14 @@ function fmNorm(s) {
   return s
 }
 
-// Suma de cantidades si todas son numéricas y comparten unidad (para chequear que "sumen 100")
-function fmTotal(filas) {
-  var llenas = filas.filter(function (c) { return c.nombre || c.cantidad })
-  if (llenas.length < 2) return null
-  var unidad = null, suma = 0
-  for (var i = 0; i < llenas.length; i++) {
-    var c = llenas[i]
-    var txt = String(c.cantidad || '').trim()
-    if (!/^\d+([.,]\d+)?$/.test(txt)) return null
-    var u = String(c.unidad || '').trim()
-    if (unidad === null) unidad = u
-    else if (u !== unidad) return null
-    suma += parseFloat(txt.replace(',', '.'))
-  }
-  return { suma: Math.round(suma * 1000) / 1000, unidad: unidad || '' }
+// Representación compacta: "Tz 50 + F 25 + Base Alc." (solo lo ingresado)
+function fmTexto(comps) {
+  return comps.filter(function (c) { return c.material })
+    .map(function (c) { return c.cantidad ? c.material + ' ' + c.cantidad : c.material }).join(' + ')
 }
+
+// Cantidad: vacía, o número con punto o coma decimal
+function fmCantidadOk(q) { return q === '' || /^\d+([.,]\d+)?$/.test(q) }
 
 // ── Carga y render ───────────────────────────────────────────
 
@@ -162,7 +153,7 @@ function fmRender() {
     '</div>' +
     '<div class="admin-buscador-wrapper fm-buscador">' +
       '<i class="fa-solid fa-magnifying-glass"></i>' +
-      '<input class="admin-buscador" id="fmBuscar" placeholder="Buscar en esta categoría por nombre, código o componente..." oninput="fmFiltrar()" value="' + fmEsc(_fm.busqueda) + '">' +
+      '<input class="admin-buscador" id="fmBuscar" placeholder="Buscar por código o material (Tz, cuarzo, CuO...)" oninput="fmFiltrar()" value="' + fmEsc(_fm.busqueda) + '">' +
     '</div>' +
     '<div id="fm-lista"></div>'
   fmRenderLista()
@@ -177,8 +168,7 @@ function fmRenderLista() {
   var q = fmNorm(_fm.busqueda).trim()
   var items = todas
   if (q) items = todas.filter(function (f) {
-    var texto = fmNorm([f.nombre, f.codigo].concat((f.componentes || []).map(function (c) { return c.nombre })).join(' '))
-    return texto.indexOf(q) >= 0
+    return fmNorm([f.codigo].concat((f.componentes || []).map(function (c) { return c.material })).join(' ')).indexOf(q) >= 0
   })
 
   if (!todas.length) {
@@ -194,14 +184,12 @@ function fmRenderLista() {
   var puedeOrdenar = !q
   lista.innerHTML = items.map(function (f, i) {
     var id = fmEsc(f.id)
-    var n = (f.componentes || []).length
-    var meta = [fmEsc(f.codigo || ''), n + (n === 1 ? ' componente' : ' componentes')]
-    if (f.temperatura) meta.push(fmEsc(f.temperatura))
+    var texto = f.texto || fmTexto(f.componentes || [])
     return '<div class="fm-card' + (f.publicado ? '' : ' fm-card-oculta') + '">' +
       '<div class="fm-card-info">' +
-        '<div class="fm-card-nombre">' + fmEsc(f.nombre) + '</div>' +
-        '<div class="fm-card-meta">' + meta.filter(Boolean).join(' · ') + '</div>' +
-        '<span class="estado-badge ' + (f.publicado ? 'activo' : 'pausado') + '">' + (f.publicado ? 'Publicada' : 'Oculta') + '</span>' +
+        '<div class="fm-card-cab"><span class="fm-card-codigo">' + fmEsc(f.codigo || 'Sin código') + '</span>' +
+          '<span class="estado-badge ' + (f.publicado ? 'activo' : 'pausado') + '">' + (f.publicado ? 'Publicada' : 'Oculta') + '</span></div>' +
+        (texto ? '<div class="fm-card-texto">' + fmEsc(texto) + '</div>' : '<div class="fm-card-texto fm-card-vacia">(sin componentes — editala para completarla)</div>') +
       '</div>' +
       '<div class="fm-acc">' +
         (puedeOrdenar ? '<button class="fm-btn" title="Subir" ' + (i === 0 ? 'disabled' : '') + ' onclick="fmMoverFormula(\'' + id + '\',-1)"><i class="fa-solid fa-arrow-up"></i></button>' +
@@ -372,7 +360,7 @@ async function fmTogglePublicada(id) {
 function fmPedirEliminarFormula(id) {
   var f = fmFormula(id)
   if (!f) return
-  fmConfirmar('¿Eliminar fórmula?', 'Se eliminará “' + f.nombre + '” de forma definitiva. Esta acción no se puede deshacer. Si solo querés que no se vea en la web, ocultala.', 'Eliminar', async function () {
+  fmConfirmar('¿Eliminar fórmula?', 'Se eliminará ' + (f.codigo || 'la fórmula') + ' de forma definitiva y su código no se volverá a usar. Si solo querés que no se vea en la web, ocultala.', 'Eliminar', async function () {
     try {
       var r = await fmPost('eliminarFormula', { id: f.id })
       if (!r.ok) { toast('❌ ' + (r.error || 'Error'), 'err'); return }
@@ -383,13 +371,13 @@ function fmPedirEliminarFormula(id) {
 }
 
 // ── Modal de fórmula ─────────────────────────────────────────
+// Solo: categoría, código (automático) y componentes (material + cantidad).
 
 function fmFilaComponente(c) {
   c = c || {}
   return '<div class="fm-comp">' +
-    '<input class="fm-comp-nombre" maxlength="120" placeholder="Material (ej: Cuarzo)" aria-label="Material" value="' + fmEsc(c.nombre || '') + '">' +
-    '<input class="fm-comp-cant" maxlength="30" inputmode="decimal" placeholder="Cantidad" aria-label="Cantidad" value="' + fmEsc(c.cantidad || '') + '">' +
-    '<input class="fm-comp-unid" maxlength="20" list="fmUnidades" placeholder="Unidad" aria-label="Unidad" value="' + fmEsc(c.unidad === undefined ? '%' : c.unidad) + '">' +
+    '<input class="fm-comp-material" maxlength="120" list="fmMateriales" autocomplete="off" placeholder="Material (ej: Tz, F, CuO)" aria-label="Material" value="' + fmEsc(c.material || '') + '">' +
+    '<input class="fm-comp-cant" maxlength="30" inputmode="decimal" autocomplete="off" placeholder="Cantidad" aria-label="Cantidad" value="' + fmEsc(c.cantidad || '') + '">' +
     '<button type="button" class="fm-comp-quitar" title="Quitar componente" aria-label="Quitar componente"><i class="fa-solid fa-xmark"></i></button>' +
   '</div>'
 }
@@ -397,30 +385,39 @@ function fmFilaComponente(c) {
 function fmAgregarComponente(foco) {
   var cont = document.getElementById('fmComps')
   if (!cont) return
-  var filas = cont.querySelectorAll('.fm-comp')
-  var unidad = filas.length ? filas[filas.length - 1].querySelector('.fm-comp-unid').value : '%'   // hereda la unidad anterior
-  cont.insertAdjacentHTML('beforeend', fmFilaComponente({ unidad: unidad }))
-  if (foco) { var ult = cont.querySelectorAll('.fm-comp'); ult[ult.length - 1].querySelector('.fm-comp-nombre').focus() }
-  fmActualizarTotal()
+  cont.insertAdjacentHTML('beforeend', fmFilaComponente())
+  if (foco) { var f = cont.querySelectorAll('.fm-comp'); f[f.length - 1].querySelector('.fm-comp-material').focus() }
 }
 
 function fmLeerComponentes() {
   var out = []
   document.querySelectorAll('#fmComps .fm-comp').forEach(function (fila) {
     out.push({
-      nombre: fila.querySelector('.fm-comp-nombre').value.trim(),
-      cantidad: fila.querySelector('.fm-comp-cant').value.trim(),
-      unidad: fila.querySelector('.fm-comp-unid').value.trim()
+      material: fila.querySelector('.fm-comp-material').value.trim(),
+      cantidad: fila.querySelector('.fm-comp-cant').value.trim()
     })
   })
   return out
 }
 
-function fmActualizarTotal() {
-  var el = document.getElementById('fmCompTotal')
+function fmActualizarVista() {
+  var el = document.getElementById('fmPreview')
   if (!el) return
-  var t = fmTotal(fmLeerComponentes())
-  el.textContent = t ? 'Total: ' + String(t.suma).replace('.', ',') + (t.unidad ? ' ' + t.unidad : '') : ''
+  var t = fmTexto(fmLeerComponentes())
+  el.textContent = t || 'La fórmula aparecerá acá a medida que cargues los componentes'
+  el.classList.toggle('vacia', !t)
+}
+
+// Materiales ya usados (sin repetir) para autocompletar y escribir parejo
+function fmMaterialesUsados() {
+  var vistos = {}, lista = []
+  _fm.forms.forEach(function (f) {
+    (f.componentes || []).forEach(function (c) {
+      var k = fmNorm(c.material).trim()
+      if (k && !vistos[k]) { vistos[k] = 1; lista.push(c.material) }
+    })
+  })
+  return lista.sort(function (a, b) { return a.localeCompare(b, 'es') })
 }
 
 function fmAbrirFormula(id, catPreset) {
@@ -434,60 +431,47 @@ function fmAbrirFormula(id, catPreset) {
     return '<option value="' + fmEsc(c.id) + '"' + (String(c.id) === String(catActual) ? ' selected' : '') + '>' + fmEsc(c.nombre) + (c.activa ? '' : ' (oculta)') + '</option>'
   }).join('')
 
-  var comps = f && f.componentes && f.componentes.length ? f.componentes : [{}, {}, {}]
+  var comps = f && f.componentes && f.componentes.length ? f.componentes : [{}, {}, {}, {}]
 
   document.getElementById('modalFmFormulaBody').innerHTML =
-    '<div class="mform-grupo"><label>Categoría *</label><select id="fmFCat">' + opciones + '</select></div>' +
-    '<div class="mform-fila fm-fila-nc">' +
-      '<div class="mform-grupo"><label>Nombre *</label><input id="fmFNombre" maxlength="150" placeholder="Ej: Transparente brillante" value="' + fmEsc(f ? f.nombre : '') + '"></div>' +
-      '<div class="mform-grupo"><label>Código <small>(opcional)</small></label><input id="fmFCodigo" maxlength="30" placeholder="' + (f && f.codigo ? '' : 'Automático (FOR-001…)') + '" value="' + fmEsc(f ? f.codigo : '') + '"></div>' +
+    '<div class="fm-fila-cc">' +
+      '<div class="mform-grupo"><label>Categoría *</label><select id="fmFCat">' + opciones + '</select></div>' +
+      '<div class="mform-grupo"><label>Código</label><div class="fm-codigo">' + (f && f.codigo ? fmEsc(f.codigo) : 'Se asigna al guardar') + '</div></div>' +
     '</div>' +
-    '<div class="mform-grupo"><label>Descripción</label><textarea id="fmFDesc" rows="2" maxlength="3000" placeholder="Qué es, para qué sirve, cómo se ve">' + fmEsc(f ? f.descripcion : '') + '</textarea></div>' +
-
     '<div class="mform-grupo"><label>Componentes</label>' +
-      '<div class="fm-comp-cab"><span>Material</span><span>Cantidad</span><span>Unidad</span><span></span></div>' +
+      '<div class="fm-comp-cab"><span>Material</span><span>Cantidad</span><span></span></div>' +
       '<div id="fmComps">' + comps.map(fmFilaComponente).join('') + '</div>' +
-      '<datalist id="fmUnidades">' + UNIDADES_FORMULAS.map(function (u) { return '<option value="' + fmEsc(u) + '">' }).join('') + '</datalist>' +
-      '<div class="fm-comp-pie">' +
-        '<button type="button" class="lab-btn-add" onclick="fmAgregarComponente(true)"><i class="fa-solid fa-plus"></i> Agregar componente</button>' +
-        '<span class="fm-total" id="fmCompTotal"></span>' +
-      '</div>' +
-      '<div class="lab-hint">Las filas vacías se ignoran. Con Enter en “Cantidad” o “Unidad” se agrega otra fila.</div>' +
-    '</div>' +
-
-    '<div class="mform-grupo"><label>Temperatura de cocción <small>(si corresponde)</small></label><input id="fmFTemp" maxlength="60" placeholder="Ej: Cono 6 · 1220 °C" value="' + fmEsc(f ? f.temperatura : '') + '"></div>' +
-    '<div class="mform-grupo"><label>Observaciones</label><textarea id="fmFObs" rows="3" maxlength="5000" placeholder="Aplicación, espesor, advertencias, resultados…">' + fmEsc(f ? f.observaciones : '') + '</textarea></div>' +
-    '<div class="mform-grupo"><label>Procedimiento de preparación</label><textarea id="fmFProc" rows="5" maxlength="20000" placeholder="Paso a paso de la preparación">' + fmEsc(f ? f.procedimiento : '') + '</textarea></div>' +
-    '<div class="elaboracion-config-box">' +
-      '<div><div class="elaboracion-config-titulo">🌐 Publicar fórmula</div>' +
-      '<div class="elaboracion-config-desc">Si está desactivada, no se ve en la web (queda como borrador).</div></div>' +
-      '<label class="toggle-switch"><input type="checkbox" id="fmFPublicado"' + (!f || f.publicado ? ' checked' : '') + '><span class="toggle-slider"></span></label>' +
+      '<datalist id="fmMateriales">' + fmMaterialesUsados().map(function (m) { return '<option value="' + fmEsc(m) + '">' }).join('') + '</datalist>' +
+      '<button type="button" class="lab-btn-add fm-add" onclick="fmAgregarComponente(true)"><i class="fa-solid fa-plus"></i> Agregar componente</button>' +
+      '<div class="fm-preview vacia" id="fmPreview"></div>' +
+      '<div class="lab-hint">Cantidad opcional (ej. “Base Alc.” sin cantidad). Decimales con coma o punto. Enter pasa al siguiente campo.</div>' +
     '</div>'
 
   var comp = document.getElementById('fmComps')
-  comp.addEventListener('input', fmActualizarTotal)
+  comp.addEventListener('input', fmActualizarVista)
   comp.addEventListener('click', function (ev) {
     var b = ev.target.closest('.fm-comp-quitar')
     if (!b) return
     var fila = b.closest('.fm-comp')
     fila.parentNode.removeChild(fila)
     if (!comp.querySelector('.fm-comp')) fmAgregarComponente(false)    // siempre queda al menos una fila
-    fmActualizarTotal()
+    fmActualizarVista()
   })
   comp.addEventListener('keydown', function (ev) {
     if (ev.key !== 'Enter') return
-    var el = ev.target
-    if (!el.classList.contains('fm-comp-cant') && !el.classList.contains('fm-comp-unid')) return
+    var el = ev.target, fila = el.closest('.fm-comp')
+    if (!fila) return
     ev.preventDefault()
-    var fila = el.closest('.fm-comp')
+    if (el.classList.contains('fm-comp-material')) { fila.querySelector('.fm-comp-cant').focus(); return }
+    if (!el.classList.contains('fm-comp-cant')) return
     var sig = fila.nextElementSibling
     if (!sig) { fmAgregarComponente(true); return }
-    sig.querySelector('.fm-comp-nombre').focus()
+    sig.querySelector('.fm-comp-material').focus()
   })
-  fmActualizarTotal()
+  fmActualizarVista()
   fmAbrir('modalFmFormula')
   document.getElementById('modalFmFormulaBody').scrollTop = 0
-  setTimeout(function () { var i = document.getElementById('fmFNombre'); if (i && !f) i.focus() }, 50)
+  setTimeout(function () { var m = document.querySelector('#fmComps .fm-comp-material'); if (m && !f) m.focus() }, 50)
 }
 
 function fmCerrarFormula() { fmCerrar('modalFmFormula'); _fmForm = null }
@@ -495,23 +479,16 @@ function fmCerrarCategoria() { fmCerrar('modalFmCategoria'); _fmCatForm = null }
 
 async function fmGuardarFormula() {
   if (_fmOcupado) return
-  var nombre = document.getElementById('fmFNombre').value.trim()
-  if (!nombre) { toast('⚠️ Escribí el nombre de la fórmula', 'err'); document.getElementById('fmFNombre').focus(); return }
   var comps = fmLeerComponentes()
   for (var i = 0; i < comps.length; i++) {
-    if (!comps[i].nombre && comps[i].cantidad) { toast('⚠️ El componente ' + (i + 1) + ' tiene cantidad pero no material', 'err'); return }
+    var c = comps[i]
+    if (!c.material && c.cantidad) { toast('⚠️ La fila ' + (i + 1) + ' tiene cantidad pero no material', 'err'); return }
+    if (!fmCantidadOk(c.cantidad)) { toast('⚠️ Cantidad no válida en “' + c.material + '”: usá números, con coma o punto decimal', 'err'); return }
   }
-  var fila = {
-    categoria_id: document.getElementById('fmFCat').value,
-    nombre: nombre,
-    codigo: document.getElementById('fmFCodigo').value.trim(),
-    descripcion: document.getElementById('fmFDesc').value.trim(),
-    componentes: comps.filter(function (c) { return c.nombre }),
-    temperatura: document.getElementById('fmFTemp').value.trim(),
-    observaciones: document.getElementById('fmFObs').value.trim(),
-    procedimiento: document.getElementById('fmFProc').value.trim(),
-    publicado: document.getElementById('fmFPublicado').checked
-  }
+  comps = comps.filter(function (c) { return c.material })
+  if (!comps.length) { toast('⚠️ Cargá al menos un componente', 'err'); return }
+
+  var fila = { categoria_id: document.getElementById('fmFCat').value, componentes: comps }
   if (_fmForm && _fmForm.f) fila.id = _fmForm.f.id
 
   var btn = document.getElementById('btnFmGuardarFormula')
@@ -523,7 +500,7 @@ async function fmGuardarFormula() {
     _fm.busqueda = ''
     fmCerrarFormula()
     await cargarFormulasAdmin()
-    toast('✅ Fórmula guardada', 'ok')
+    toast('✅ Fórmula ' + r.codigo + ' guardada', 'ok')
   } catch (e) { toast('❌ Error de conexión', 'err') }
   finally { _fmOcupado = false; btn.classList.remove('cargando') }
 }
