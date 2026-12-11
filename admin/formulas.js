@@ -2,7 +2,7 @@
 //  YCA Cerámica — Admin: Fórmulas
 //  Archivo independiente: no modifica script.js.
 //  Depende de: script.js (API, getSesion, toast, cargarSeccion)
-//  Cada fórmula = categoría + código automático + componentes (material y cantidad).
+//  Cada fórmula = categoría + código (automático o propio) + componentes (material y cantidad).
 //  Backend (Código.gs): getFormulasAdmin, guardarCategoriaFormula,
 //    eliminarCategoriaFormula, reordenarCategoriasFormulas,
 //    crearCategoriasInicialesFormulas, guardarFormula,
@@ -436,8 +436,9 @@ function fmAbrirFormula(id, catPreset) {
   document.getElementById('modalFmFormulaBody').innerHTML =
     '<div class="fm-fila-cc">' +
       '<div class="mform-grupo"><label>Categoría *</label><select id="fmFCat">' + opciones + '</select></div>' +
-      '<div class="mform-grupo"><label>Código</label><div class="fm-codigo">' + (f && f.codigo ? fmEsc(f.codigo) : 'Se asigna al guardar') + '</div></div>' +
+      '<div class="mform-grupo"><label>Código</label><input id="fmFCodigo" maxlength="30" autocomplete="off" placeholder="Automático (FOR-001…)" value="' + fmEsc(f ? f.codigo : '') + '"></div>' +
     '</div>' +
+    '<div class="lab-hint fm-hint-codigo">Código automático si lo dejás vacío. Podés escribir uno propio (ej. BASE-ALC), siempre que no se repita.</div>' +
     '<div class="mform-grupo"><label>Componentes</label>' +
       '<div class="fm-comp-cab"><span>Material</span><span>Cantidad</span><span></span></div>' +
       '<div id="fmComps">' + comps.map(fmFilaComponente).join('') + '</div>' +
@@ -488,7 +489,8 @@ async function fmGuardarFormula() {
   comps = comps.filter(function (c) { return c.material })
   if (!comps.length) { toast('⚠️ Cargá al menos un componente', 'err'); return }
 
-  var fila = { categoria_id: document.getElementById('fmFCat').value, componentes: comps }
+  var fila = { categoria_id: document.getElementById('fmFCat').value, componentes: comps,
+               codigo: document.getElementById('fmFCodigo').value.trim() }
   if (_fmForm && _fmForm.f) fila.id = _fmForm.f.id
 
   var btn = document.getElementById('btnFmGuardarFormula')
