@@ -78,11 +78,10 @@
 /* ── Modal de fórmula (compacto) ── */
 #modalFmFormula .modal-card{ max-width:520px; }
 .mform-grupo label small{ font-weight:400; opacity:0.6; }
-.fm-fila-cc{ display:grid; grid-template-columns:1fr 150px; gap:12px; align-items:end; }
-.fm-codigo{
-  padding:10px 12px; border-radius:10px; background:var(--color-fondo);
-  font-size:13px; font-weight:700; color:var(--color-primario); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
-}
+.fm-fila-cc{ display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:end; }
+.fm-hint-codigo{ margin:-4px 0 12px; }
+#fmFCodigo{ font-weight:700; text-transform:uppercase; letter-spacing:.5px; }
+#fmFCodigo::placeholder{ text-transform:none; letter-spacing:0; font-weight:400; }
 .fm-comp-cab, .fm-comp{ display:grid; grid-template-columns:minmax(0,1fr) 96px 34px; gap:6px; align-items:center; }
 .fm-comp-cab{ padding:0 2px; }
 .fm-comp-cab span{ font-size:11px; font-weight:700; opacity:0.5; text-transform:uppercase; letter-spacing:.5px; }
@@ -115,6 +114,6 @@
   .fm-cat-panel .fm-acc{ width:100%; justify-content:flex-start; }
   .fm-card{ flex-wrap:wrap; }
   .fm-card .fm-acc{ width:100%; justify-content:flex-end; }
-  .fm-fila-cc{ grid-template-columns:1fr 120px; }
+  .fm-fila-cc{ grid-template-columns:1fr 1fr; }
   .fm-comp-cab, .fm-comp{ grid-template-columns:minmax(0,1fr) 84px 34px; }
 }
