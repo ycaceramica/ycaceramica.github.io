@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fórmulas cerámicas — YCA Cerámica</title>
+  <!-- SEO -->
+  <meta name="description" content="Muestrario de fórmulas cerámicas de YCA Cerámica: esmaltes, engobes, pastas y más. Buscá por material, código o categoría.">
+  <meta property="og:title" content="Fórmulas cerámicas — YCA Cerámica">
+  <meta property="og:description" content="Muestrario de fórmulas cerámicas del taller. Encontrá una fórmula buscando cualquiera de sus materiales.">
+  <meta property="og:image" content="https://ycaceramica.com.ar/imagenes/hero1.jpg">
+  <meta property="og:url" content="https://ycaceramica.com.ar/formulas/">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://ycaceramica.com.ar/imagenes/hero1.jpg">
+  <link rel="canonical" href="https://ycaceramica.com.ar/formulas/">
+  <link rel="icon" type="image/png" href="../imagenes/logo.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+<body>
+
+  <div id="nav-placeholder"></div>
+
+  <main class="fm-wrapper">
+
+    <!-- HEADER -->
+    <header class="fm-header">
+      <a class="fm-volver" href="../herramientas/index.html">← Herramientas</a>
+      <h1>📖 Fórmulas</h1>
+      <p>Muestrario de fórmulas cerámicas del taller. Buscá por material, código o categoría.</p>
+    </header>
+
+    <!-- BUSCADOR -->
+    <div class="fm-buscador" id="fmBuscadorWrap" style="display:none">
+      <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+      <input type="search" id="fmBuscador" placeholder="Buscar material, código o categoría (Tz, cuarzo, CuO…)"
+             aria-label="Buscar fórmulas" autocomplete="off" enterkeyhint="search">
+      <button type="button" class="fm-buscador-limpiar" id="fmLimpiar" aria-label="Borrar búsqueda" style="display:none">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <!-- SOLAPAS -->
+    <div class="fm-tabs" id="fmTabs" role="tablist" aria-label="Categorías de fórmulas" style="display:none"></div>
+
+    <!-- ESTADO DE LA BÚSQUEDA / CATEGORÍA -->
+    <p class="fm-resumen" id="fmResumen" aria-live="polite"></p>
+
+    <!-- CARGANDO -->
+    <div class="fm-estado" id="fmCargando">
+      <div class="fm-spinner"></div>
+      <p>Cargando fórmulas...</p>
+    </div>
+
+    <!-- LISTADO -->
+    <div class="fm-grid" id="fmGrid"></div>
+
+    <noscript><p class="fm-estado">Necesitás activar JavaScript para ver las fórmulas.</p></noscript>
+  </main>
+
+  <a class="whatsapp" href="https://wa.me/5491160387535" target="_blank" rel="noopener">
+    <i class="fa-brands fa-whatsapp"></i>
+  </a>
+
+  <div id="footer-placeholder"></div>
+
+  <script src="script.js"></script>
+  <script src="../nav-ceramista.js"></script>
+  <script src="../footer.js"></script>
+</body>
+</html>
