@@ -7,6 +7,7 @@
   <link rel="icon" type="image/png" href="../imagenes/logo.png">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="laboratorio.css">
+  <link rel="stylesheet" href="formulas.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 </head>
@@ -60,6 +61,9 @@
         </button>
         <button class="sidebar-item" onclick="setSeccion('engobes')" id="nav-engobes">
           <i class="fa-solid fa-paint-brush"></i> Engobes
+        </button>
+        <button class="sidebar-item" onclick="setSeccion('formulas')" id="nav-formulas">
+          <i class="fa-solid fa-scroll"></i> Fórmulas
         </button>
         <button class="sidebar-item" onclick="setSeccion('galeria')" id="nav-galeria">
           <i class="fa-solid fa-images"></i> Galería
@@ -1017,6 +1021,28 @@
         </div>
       </div>
 
+      <!-- FÓRMULAS -->
+      <div class="seccion" id="seccion-formulas" style="display:none">
+        <div class="seccion-header">
+          <div>
+            <h2>📖 Fórmulas</h2>
+            <p>Biblioteca pública de fórmulas cerámicas — categorías y fórmulas, todo editable desde acá</p>
+          </div>
+          <div class="seccion-header-der">
+            <button class="btn-nuevo btn-nuevo-linea" onclick="fmAbrirCategoria()">
+              <i class="fa-solid fa-folder-plus"></i> Nueva categoría
+            </button>
+            <button class="btn-nuevo" onclick="fmAbrirFormula()">
+              <i class="fa-solid fa-plus"></i> Nueva fórmula
+            </button>
+          </div>
+        </div>
+        <div id="fm-contenido"></div>
+        <div class="loading" id="loading-formulas" style="display:none">
+          <i class="fa-solid fa-spinner fa-spin"></i> Cargando...
+        </div>
+      </div>
+
       <!-- VITRINA -->
       <div class="seccion" id="seccion-vitrina" style="display:none">
         <div class="seccion-header">
@@ -1463,6 +1489,7 @@
   <script src="../lab-markdown.js"></script>
   <script src="qrcode-generator.js"></script>
   <script src="laboratorio.js"></script>
+  <script src="formulas.js"></script>
 
   <!-- MODAL LÍNEA DE PIEZAS -->
   <div class="modal-overlay" id="modalLineaOverlay" style="display:none" onclick="cerrarModalLinea(event)">
@@ -1735,6 +1762,63 @@
       <div class="modal-footer">
         <button class="btn-cancelar" onclick="labCerrar('modalLabConfirm')">Cancelar</button>
         <button class="btn-guardar-modal" id="labConfirmBoton" onclick="labConfirmarOk()">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CATEGORÍA FÓRMULAS -->
+  <div class="modal-overlay" id="modalFmCategoria" style="display:none">
+    <div class="modal-card" style="max-width:480px">
+      <div class="modal-header">
+        <h3 id="modalFmCategoriaTitulo">Nueva categoría</h3>
+        <button class="modal-cerrar" onclick="fmCerrarCategoria()">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="modal-body" id="modalFmCategoriaBody"></div>
+      <div class="modal-footer">
+        <button class="btn-cancelar" onclick="fmCerrarCategoria()">Cancelar</button>
+        <button class="btn-guardar-modal" id="btnFmGuardarCategoria" onclick="fmGuardarCategoria()">
+          <i class="fa-solid fa-floppy-disk"></i> Guardar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL FÓRMULA -->
+  <div class="modal-overlay" id="modalFmFormula" style="display:none">
+    <div class="modal-card" style="max-width:700px">
+      <div class="modal-header">
+        <h3 id="modalFmFormulaTitulo">Nueva fórmula</h3>
+        <button class="modal-cerrar" onclick="fmCerrarFormula()">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="modal-body" id="modalFmFormulaBody"></div>
+      <div class="modal-footer">
+        <button class="btn-cancelar" onclick="fmCerrarFormula()">Cancelar</button>
+        <button class="btn-guardar-modal" id="btnFmGuardarFormula" onclick="fmGuardarFormula()">
+          <i class="fa-solid fa-floppy-disk"></i> Guardar fórmula
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CONFIRMAR FÓRMULAS -->
+  <div class="modal-overlay" id="modalFmConfirm" style="display:none" onclick="if(event.target===this)this.style.display='none'">
+    <div class="modal-card" style="max-width:440px">
+      <div class="modal-header">
+        <h3 id="fmConfirmTitulo">¿Confirmar?</h3>
+        <button class="modal-cerrar" onclick="fmCerrar('modalFmConfirm')">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="lab-del-txt" id="fmConfirmMensaje"></p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-cancelar" id="fmConfirmCancelar" onclick="fmCerrar('modalFmConfirm')">Cancelar</button>
+        <button class="btn-guardar-modal" id="fmConfirmBoton" onclick="fmConfirmarOk()">Confirmar</button>
       </div>
     </div>
   </div>
