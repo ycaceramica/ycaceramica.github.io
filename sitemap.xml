@@ -50,6 +50,12 @@
   </url>
 
   <url>
+    <loc>https://ycaceramica.com.ar/formulas/</loc>
+    <priority>0.7</priority>
+    <changefreq>monthly</changefreq>
+  </url>
+
+  <url>
     <loc>https://ycaceramica.com.ar/engobes/</loc>
     <priority>0.7</priority>
     <changefreq>monthly</changefreq>
