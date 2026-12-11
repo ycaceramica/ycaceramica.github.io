@@ -17,6 +17,7 @@ let catSel     = null
 let busqueda   = ""
 let hayDatos   = false
 let timerBusqueda = null
+let selAbierto = false
 
 const $ = id => document.getElementById(id)
 
@@ -120,7 +121,7 @@ async function cargar(){
     aplicarDatos(d); cargando.style.display = "none"; render(); abrirPorHash()
   } catch(e){
     cargando.style.display = "none"
-    $("fmBuscadorWrap").style.display = "none"; $("fmTabs").style.display = "none"; $("fmResumen").textContent = ""
+    $("fmBuscadorWrap").style.display = "none"; $("fmSelector").style.display = "none"; $("fmResumen").textContent = ""
     $("fmGrid").innerHTML = `
       <div class="fm-vacio" role="alert">
         <i class="fa-solid fa-triangle-exclamation"></i>
@@ -138,11 +139,11 @@ async function cargar(){
 function render(){
   const grid = $("fmGrid")
   const wrap = $("fmBuscadorWrap")
-  const tabs = $("fmTabs")
+  const selector = $("fmSelector")
   const resumen = $("fmResumen")
 
   if(!hayDatos){
-    wrap.style.display = "none"; tabs.style.display = "none"; resumen.textContent = ""
+    wrap.style.display = "none"; selector.style.display = "none"; resumen.textContent = ""
     grid.innerHTML = `
       <div class="fm-vacio">
         <i class="fa-solid fa-book-open"></i>
@@ -159,13 +160,13 @@ function render(){
 
   let lista
   if(buscando){
-    tabs.style.display = "none"
+    selector.style.display = "none"; cerrarSelector(false)
     lista = formulas.filter(f => coincide(f, ts))
     resumen.innerHTML = lista.length
       ? `${lista.length} ${lista.length === 1 ? "fórmula" : "fórmulas"} para «${esc(busqueda.trim())}» en todas las categorías`
       : ""
   } else {
-    renderTabs()
+    renderSelector()
     lista = formulas.filter(f => f.categoria_id === catSel)
     const cat = categorias.find(c => c.id === catSel)
     resumen.innerHTML = cat && cat.descripcion ? `<span class="fm-resumen-desc">${esc(cat.descripcion)}</span>` : ""
@@ -186,20 +187,55 @@ function render(){
   grid.innerHTML = lista.map((f, i) => tarjeta(f, i, buscando ? ts : [], buscando)).join("")
 }
 
-function renderTabs(){
-  const tabs = $("fmTabs")
-  tabs.style.display = categorias.length ? "flex" : "none"
+function renderSelector(){
+  const cont = $("fmSelector")
+  if(!categorias.length){ cont.style.display = "none"; return }
+  cont.style.display = "block"
   const cuenta = {}
   formulas.forEach(f => { cuenta[f.categoria_id] = (cuenta[f.categoria_id] || 0) + 1 })
-  tabs.innerHTML = categorias.map(c => `
-    <button type="button" class="fm-tab${c.id === catSel ? " activo" : ""}" role="tab"
-            aria-selected="${c.id === catSel}" tabindex="${c.id === catSel ? 0 : -1}" data-cat="${esc(c.id)}">
-      ${esc(c.nombre)} <span>${cuenta[c.id] || 0}</span>
-    </button>`).join("")
-  const activa = tabs.querySelector(".activo")
-  if(activa && activa.scrollIntoView && tabs.scrollWidth > tabs.clientWidth){
-    try { activa.scrollIntoView({ block:"nearest", inline:"center", behavior:"smooth" }) } catch(e){}
+  const activa = categorias.find(c => c.id === catSel) || categorias[0]
+  const varias = categorias.length > 1
+
+  $("fmSelValor").textContent  = activa.nombre
+  $("fmSelCuenta").textContent = cuenta[activa.id] || 0
+  $("fmSelBtn").disabled = !varias                      // con una sola categoría no hay nada que elegir
+  cont.classList.toggle("fm-sel-unica", !varias)
+  $("fmSelAyuda").style.display = varias ? "" : "none"
+
+  $("fmSelLista").innerHTML = categorias.map(c => `
+    <li class="fm-opcion${c.id === activa.id ? " activo" : ""}" role="option" tabindex="-1"
+        aria-selected="${c.id === activa.id}" data-cat="${esc(c.id)}">
+      <span class="fm-opcion-nombre">${esc(c.nombre)}</span>
+      <span class="fm-opcion-cuenta">${cuenta[c.id] || 0}</span>
+      <i class="fa-solid fa-check fm-opcion-check" aria-hidden="true"></i>
+    </li>`).join("")
+  cerrarSelector(false)
+}
+
+function abrirSelector(){
+  if($("fmSelBtn").disabled) return
+  selAbierto = true
+  $("fmSelLista").hidden = false
+  $("fmSelBtn").setAttribute("aria-expanded", "true")
+  $("fmSelector").classList.add("abierto")
+  const act = $("fmSelLista").querySelector(".activo") || $("fmSelLista").querySelector(".fm-opcion")
+  if(act){
+    act.focus()
+    try { act.scrollIntoView({ block:"nearest" }) } catch(e){}
   }
+}
+
+function cerrarSelector(devolverFoco){
+  selAbierto = false
+  $("fmSelLista").hidden = true
+  $("fmSelBtn").setAttribute("aria-expanded", "false")
+  $("fmSelector").classList.remove("abierto")
+  if(devolverFoco) $("fmSelBtn").focus()
+}
+
+function elegirCategoria(id){
+  cerrarSelector(true)
+  if(id !== catSel) seleccionarCategoria(id)
 }
 
 function componentesHtml(f, ts){
@@ -285,18 +321,27 @@ function iniciarEventos(){
   input.addEventListener("keydown", e => { if(e.key === "Escape" && input.value){ e.preventDefault(); limpiarBusqueda() } })
   $("fmLimpiar").addEventListener("click", limpiarBusqueda)
 
-  $("fmTabs").addEventListener("click", e => {
-    const b = e.target.closest(".fm-tab"); if(b) seleccionarCategoria(b.dataset.cat)
+  // Selector desplegable de categoría
+  $("fmSelBtn").addEventListener("click", () => selAbierto ? cerrarSelector(false) : abrirSelector())
+  $("fmSelBtn").addEventListener("keydown", e => {
+    if(e.key === "ArrowDown" || e.key === "ArrowUp"){ e.preventDefault(); abrirSelector() }
   })
-  // Navegación con flechas entre solapas
-  $("fmTabs").addEventListener("keydown", e => {
-    if(e.key !== "ArrowRight" && e.key !== "ArrowLeft") return
-    const ids = categorias.map(c => c.id), i = ids.indexOf(catSel)
-    if(i < 0) return
-    e.preventDefault()
-    seleccionarCategoria(ids[(i + (e.key === "ArrowRight" ? 1 : ids.length - 1)) % ids.length])
-    const nueva = $("fmTabs").querySelector(".activo"); if(nueva) nueva.focus()
+  $("fmSelLista").addEventListener("click", e => {
+    const o = e.target.closest(".fm-opcion"); if(o) elegirCategoria(o.dataset.cat)
   })
+  $("fmSelLista").addEventListener("keydown", e => {
+    const ops = Array.from($("fmSelLista").querySelectorAll(".fm-opcion"))
+    const i = ops.indexOf(document.activeElement)
+    if(e.key === "ArrowDown"){ e.preventDefault(); ops[Math.min(i + 1, ops.length - 1)].focus() }
+    else if(e.key === "ArrowUp"){ e.preventDefault(); ops[Math.max(i - 1, 0)].focus() }
+    else if(e.key === "Home"){ e.preventDefault(); ops[0].focus() }
+    else if(e.key === "End"){ e.preventDefault(); ops[ops.length - 1].focus() }
+    else if(e.key === "Enter" || e.key === " "){ e.preventDefault(); if(i >= 0) elegirCategoria(ops[i].dataset.cat) }
+    else if(e.key === "Escape"){ e.preventDefault(); cerrarSelector(true) }
+    else if(e.key === "Tab"){ cerrarSelector(false) }
+  })
+  // Se cierra al tocar fuera
+  document.addEventListener("click", e => { if(selAbierto && !$("fmSelector").contains(e.target)) cerrarSelector(false) })
 
   $("fmGrid").addEventListener("click", e => {
     const c = e.target.closest("[data-copiar]"); if(c){ copiarFormula(c); return }
