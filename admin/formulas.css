@@ -1,0 +1,120 @@
+/* ============================================================
+   YCA Cerámica — Admin: Fórmulas (estilos propios)
+   Todo con prefijo .fm-  para no interferir con el resto del admin.
+   Reutiliza: .seccion-header, .btn-nuevo, .modal-*, .mform-*, .estado-badge,
+   .toggle-switch, .vacio, .admin-buscador-wrapper, .lab-btn-add, .lab-hint
+   ============================================================ */
+
+/* ── Solapas de categorías ── */
+.fm-tabs{
+  display:flex; gap:8px; margin-bottom:14px;
+  overflow-x:auto; padding-bottom:4px; scrollbar-width:thin;
+  -webkit-overflow-scrolling:touch;
+}
+.fm-tab{
+  flex:0 0 auto; display:flex; align-items:center; gap:6px;
+  padding:9px 16px; border:1.5px solid rgba(139,111,86,0.25); border-radius:30px;
+  background:var(--color-superficie); color:var(--color-texto);
+  font-family:'Plus Jakarta Sans',sans-serif; font-size:13px; font-weight:700;
+  cursor:pointer; white-space:nowrap; transition:background .15s, color .15s, border-color .15s;
+}
+.fm-tab span{
+  background:rgba(139,111,86,0.15); color:var(--color-primario);
+  font-size:11px; padding:1px 7px; border-radius:10px;
+}
+.fm-tab:hover{ border-color:var(--color-primario); }
+.fm-tab.activo{ background:var(--color-primario); border-color:var(--color-primario); color:#fff; }
+.fm-tab.activo span{ background:#fff; color:var(--color-primario); }
+.fm-tab.oculta{ opacity:0.6; }
+.fm-tab.oculta.activo{ opacity:1; }
+.fm-tab i{ font-size:11px; }
+
+/* ── Panel de la categoría seleccionada ── */
+.fm-cat-panel{
+  display:flex; align-items:flex-start; justify-content:space-between; gap:14px;
+  padding:14px 16px; margin-bottom:14px;
+  background:var(--color-superficie); border-radius:14px; box-shadow:0 1px 4px var(--color-sombra);
+}
+.fm-cat-info{ flex:1; min-width:0; display:flex; flex-direction:column; gap:6px; }
+.fm-cat-nombre{ font-size:17px; font-weight:700; display:flex; align-items:center; gap:10px; flex-wrap:wrap; word-break:break-word; }
+.fm-cat-nombre .estado-badge{ padding:3px 10px; }
+.fm-cat-desc{ font-size:13px; opacity:0.65; line-height:1.45; }
+.fm-cat-aviso{ font-size:12px; color:#a8791f; display:flex; gap:6px; align-items:center; }
+
+/* ── Botones de acción ── */
+.fm-acc{ display:flex; gap:6px; flex-shrink:0; flex-wrap:wrap; justify-content:flex-end; }
+.fm-btn{
+  width:34px; height:34px; border:none; border-radius:9px; cursor:pointer;
+  background:var(--color-fondo); color:var(--color-texto); font-size:13px;
+  display:flex; align-items:center; justify-content:center; transition:background .15s, color .15s, opacity .15s;
+}
+.fm-btn:hover:not(:disabled){ background:var(--color-primario); color:#fff; }
+.fm-btn:disabled{ opacity:0.3; cursor:default; }
+.fm-btn-borrar{ background:rgba(168,82,82,0.1); color:#a85252; }
+.fm-btn-borrar:hover:not(:disabled){ background:#a85252; color:#fff; }
+
+.fm-buscador{ margin-bottom:14px; }
+
+/* ── Tarjetas de fórmulas ── */
+.fm-card{
+  display:flex; align-items:center; gap:14px; padding:12px 14px; margin-bottom:10px;
+  background:var(--color-superficie); border-radius:14px; box-shadow:0 1px 4px var(--color-sombra);
+}
+.fm-card-oculta{ opacity:0.7; }
+.fm-card-info{ flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; align-items:flex-start; }
+.fm-card-nombre{ font-weight:700; font-size:15px; word-break:break-word; }
+.fm-card-meta{ font-size:12px; opacity:0.55; }
+.fm-card-info .estado-badge{ margin-top:4px; padding:3px 10px; }
+
+/* ── Estado vacío ── */
+.fm-vacio{ padding:44px 20px; }
+.fm-vacio-sub{ font-size:13px; opacity:0.7; max-width:440px; line-height:1.5; margin-top:-4px; }
+.fm-vacio-acc{ display:flex; flex-direction:column; gap:10px; width:100%; max-width:340px; margin-top:8px; }
+.fm-vacio-acc button, .fm-vacio-btn{ flex:none; width:100%; }
+.fm-vacio-btn{ margin-top:8px; max-width:280px; }
+
+/* ── Modal de fórmula ── */
+#modalFmFormula .modal-card{ max-width:700px; }
+.fm-fila-nc{ grid-template-columns:2fr 1fr; }
+.mform-grupo label small{ font-weight:400; opacity:0.6; }
+.mform-grupo textarea{ resize:vertical; }
+
+.fm-comp-cab, .fm-comp{
+  display:grid; grid-template-columns:minmax(0,1fr) 100px 90px 36px; gap:8px; align-items:center;
+}
+.fm-comp-cab{ padding:0 2px; margin-bottom:-2px; }
+.fm-comp-cab span{ font-size:11px; font-weight:700; opacity:0.5; text-transform:uppercase; letter-spacing:.5px; }
+#fmComps{ display:flex; flex-direction:column; gap:8px; }
+.fm-comp input{
+  width:100%; box-sizing:border-box; min-width:0; padding:9px 10px;
+  border:1.5px solid #d8cfc4; border-radius:9px; background:var(--color-fondo); color:var(--color-texto);
+  font-family:'Plus Jakarta Sans',sans-serif; font-size:13px;
+}
+.fm-comp input:focus{ outline:none; border-color:var(--color-primario); }
+.fm-comp-nombre{ font-weight:600; }
+.fm-comp-quitar{
+  width:36px; height:36px; border:none; border-radius:9px; cursor:pointer;
+  background:rgba(168,82,82,0.1); color:#a85252; font-size:13px;
+  display:flex; align-items:center; justify-content:center;
+}
+.fm-comp-quitar:hover{ background:#a85252; color:#fff; }
+.fm-comp-pie{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:4px; flex-wrap:wrap; }
+.fm-total{ font-size:13px; font-weight:700; color:var(--color-primario); }
+
+/* ── Móvil ── */
+@media (max-width:640px){
+  .fm-cat-panel{ flex-direction:column; }
+  .fm-cat-panel .fm-acc{ width:100%; justify-content:flex-start; }
+  .fm-card{ flex-wrap:wrap; }
+  .fm-card .fm-acc{ width:100%; justify-content:flex-end; }
+  .fm-fila-nc{ grid-template-columns:1fr; }
+  .fm-comp-cab{ display:none; }
+  .fm-comp{
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) 36px;
+    padding:10px; border-radius:12px; background:rgba(139,111,86,0.06);
+  }
+  .fm-comp-nombre{ grid-column:1 / -1; }
+  .fm-comp-cant{ grid-column:1; }
+  .fm-comp-unid{ grid-column:2; }
+  .fm-comp-quitar{ grid-column:3; grid-row:2; }
+}
