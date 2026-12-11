@@ -41,8 +41,18 @@
       </button>
     </div>
 
-    <!-- SOLAPAS -->
-    <div class="fm-tabs" id="fmTabs" role="tablist" aria-label="Categorías de fórmulas" style="display:none"></div>
+    <!-- SELECTOR DE CATEGORÍA (desplegable) -->
+    <div class="fm-selector" id="fmSelector" style="display:none">
+      <button type="button" class="fm-sel-btn" id="fmSelBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="fmSelLista">
+        <span class="fm-sel-textos">
+          <span class="fm-sel-etiqueta">Categoría <em id="fmSelAyuda">· tocá para cambiar</em></span>
+          <span class="fm-sel-valor" id="fmSelValor"></span>
+        </span>
+        <span class="fm-sel-cuenta" id="fmSelCuenta"></span>
+        <i class="fa-solid fa-chevron-down fm-sel-flecha" aria-hidden="true"></i>
+      </button>
+      <ul class="fm-sel-lista" id="fmSelLista" role="listbox" aria-label="Categorías de fórmulas" hidden></ul>
+    </div>
 
     <!-- ESTADO DE LA BÚSQUEDA / CATEGORÍA -->
     <p class="fm-resumen" id="fmResumen" aria-live="polite"></p>
