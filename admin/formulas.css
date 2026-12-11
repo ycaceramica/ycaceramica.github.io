@@ -61,10 +61,12 @@
   background:var(--color-superficie); border-radius:14px; box-shadow:0 1px 4px var(--color-sombra);
 }
 .fm-card-oculta{ opacity:0.7; }
-.fm-card-info{ flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; align-items:flex-start; }
-.fm-card-nombre{ font-weight:700; font-size:15px; word-break:break-word; }
-.fm-card-meta{ font-size:12px; opacity:0.55; }
-.fm-card-info .estado-badge{ margin-top:4px; padding:3px 10px; }
+.fm-card-info{ flex:1; min-width:0; display:flex; flex-direction:column; gap:6px; }
+.fm-card-cab{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.fm-card-codigo{ font-size:12px; font-weight:700; letter-spacing:1px; color:var(--color-primario); text-transform:uppercase; }
+.fm-card-cab .estado-badge{ padding:2px 9px; font-size:10px; }
+.fm-card-texto{ font-size:15px; font-weight:600; line-height:1.45; word-break:break-word; }
+.fm-card-vacia{ font-weight:400; opacity:0.5; font-style:italic; font-size:13px; }
 
 /* ── Estado vacío ── */
 .fm-vacio{ padding:44px 20px; }
@@ -73,33 +75,39 @@
 .fm-vacio-acc button, .fm-vacio-btn{ flex:none; width:100%; }
 .fm-vacio-btn{ margin-top:8px; max-width:280px; }
 
-/* ── Modal de fórmula ── */
-#modalFmFormula .modal-card{ max-width:700px; }
-.fm-fila-nc{ grid-template-columns:2fr 1fr; }
+/* ── Modal de fórmula (compacto) ── */
+#modalFmFormula .modal-card{ max-width:520px; }
 .mform-grupo label small{ font-weight:400; opacity:0.6; }
-.mform-grupo textarea{ resize:vertical; }
-
-.fm-comp-cab, .fm-comp{
-  display:grid; grid-template-columns:minmax(0,1fr) 100px 90px 36px; gap:8px; align-items:center;
+.fm-fila-cc{ display:grid; grid-template-columns:1fr 150px; gap:12px; align-items:end; }
+.fm-codigo{
+  padding:10px 12px; border-radius:10px; background:var(--color-fondo);
+  font-size:13px; font-weight:700; color:var(--color-primario); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
 }
-.fm-comp-cab{ padding:0 2px; margin-bottom:-2px; }
+.fm-comp-cab, .fm-comp{ display:grid; grid-template-columns:minmax(0,1fr) 96px 34px; gap:6px; align-items:center; }
+.fm-comp-cab{ padding:0 2px; }
 .fm-comp-cab span{ font-size:11px; font-weight:700; opacity:0.5; text-transform:uppercase; letter-spacing:.5px; }
-#fmComps{ display:flex; flex-direction:column; gap:8px; }
+#fmComps{ display:flex; flex-direction:column; gap:6px; }
 .fm-comp input{
-  width:100%; box-sizing:border-box; min-width:0; padding:9px 10px;
+  width:100%; box-sizing:border-box; min-width:0; padding:8px 10px;
   border:1.5px solid #d8cfc4; border-radius:9px; background:var(--color-fondo); color:var(--color-texto);
-  font-family:'Plus Jakarta Sans',sans-serif; font-size:13px;
+  font-family:'Plus Jakarta Sans',sans-serif; font-size:14px;
 }
 .fm-comp input:focus{ outline:none; border-color:var(--color-primario); }
-.fm-comp-nombre{ font-weight:600; }
+.fm-comp-material{ font-weight:600; }
+.fm-comp-cant{ text-align:right; }
 .fm-comp-quitar{
-  width:36px; height:36px; border:none; border-radius:9px; cursor:pointer;
+  width:34px; height:34px; border:none; border-radius:9px; cursor:pointer;
   background:rgba(168,82,82,0.1); color:#a85252; font-size:13px;
   display:flex; align-items:center; justify-content:center;
 }
 .fm-comp-quitar:hover{ background:#a85252; color:#fff; }
-.fm-comp-pie{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:4px; flex-wrap:wrap; }
-.fm-total{ font-size:13px; font-weight:700; color:var(--color-primario); }
+.fm-add{ margin-top:6px; }
+.fm-preview{
+  margin-top:8px; padding:10px 12px; border-radius:10px;
+  background:rgba(139,111,86,0.08); border:1.5px dashed rgba(139,111,86,0.35);
+  font-size:14px; font-weight:600; line-height:1.45; word-break:break-word;
+}
+.fm-preview.vacia{ font-weight:400; font-size:12px; opacity:0.55; }
 
 /* ── Móvil ── */
 @media (max-width:640px){
@@ -107,14 +115,6 @@
   .fm-cat-panel .fm-acc{ width:100%; justify-content:flex-start; }
   .fm-card{ flex-wrap:wrap; }
   .fm-card .fm-acc{ width:100%; justify-content:flex-end; }
-  .fm-fila-nc{ grid-template-columns:1fr; }
-  .fm-comp-cab{ display:none; }
-  .fm-comp{
-    grid-template-columns:minmax(0,1fr) minmax(0,1fr) 36px;
-    padding:10px; border-radius:12px; background:rgba(139,111,86,0.06);
-  }
-  .fm-comp-nombre{ grid-column:1 / -1; }
-  .fm-comp-cant{ grid-column:1; }
-  .fm-comp-unid{ grid-column:2; }
-  .fm-comp-quitar{ grid-column:3; grid-row:2; }
+  .fm-fila-cc{ grid-template-columns:1fr 120px; }
+  .fm-comp-cab, .fm-comp{ grid-template-columns:minmax(0,1fr) 84px 34px; }
 }
